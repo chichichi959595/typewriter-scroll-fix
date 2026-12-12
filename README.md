@@ -11,13 +11,13 @@ Forked from [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriter
 ## What's fixed compared to the original
 
 - Dragging to select text, or cells in table plugins such as gogoga Table, no longer makes the editor jump or slide to the bottom. The scroll padding is suspended while the pointer is down.
-- Smooth scrolling is now optional, and is switched off while you drag to select. The original always had it on, which made programmatic scrolling overshoot during drag.
+- Smooth scrolling is now optional and only applies while typing. The original had it on for everything, which made drag selection overshoot and sometimes made outline jumps stop short.
 
 ## Features
 
 - One slider sets the top scroll position (in vh); the bottom is always 100 minus top
 - Keeps the active line at your preferred position while you type
-- Optional smooth scrolling: the line glides into place instead of jumping (on by default, can be turned off in settings)
+- Optional smooth scrolling while you type: the line glides into place instead of jumping (on by default, can be turned off in settings). Other jumps, such as the outline or links, stay instant so they land in the right place
 - Settings page available in English and Traditional Chinese (follows Obsidian's language by default, or choose manually)
 
 ## Installation

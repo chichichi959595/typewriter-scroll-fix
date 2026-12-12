@@ -2,6 +2,8 @@ import { App, Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import { LANGUAGE_DESC, LANGUAGE_NAME, LanguageSetting, strings } from "./i18n";
 
 const REPO_URL = "https://github.com/chichichi959595/typewriter-scroll-fix";
+/** How long after the last keystroke smooth scrolling stays enabled. */
+const TYPING_WINDOW_MS = 700;
 const LANGUAGES: LanguageSetting[] = ["auto", "en", "zh-TW"];
 
 interface TypewriterScrollFixSettings {
@@ -159,11 +161,23 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		this.registerDomEvent(doc, "pointerup", up, true);
 		this.registerDomEvent(doc, "pointercancel", up, true);
 		this.registerDomEvent(win, "blur", up);
+
+		// Smooth scrolling is only enabled while typing. Programmatic jumps (outline, links, search)
+		// must stay instant: CodeMirror corrects its scroll target after measuring, and a running
+		// smooth scroll makes that correction read a mid-animation position and land in the wrong place.
+		let typingTimer = 0;
+		const typing = () => {
+			doc.body.classList.add("mtl-typing");
+			win.clearTimeout(typingTimer);
+			typingTimer = win.setTimeout(() => doc.body.classList.remove("mtl-typing"), TYPING_WINDOW_MS);
+		};
+		this.registerDomEvent(doc, "keydown", typing, true);
+		this.registerDomEvent(doc, "beforeinput", typing, true);
 	}
 
 	private detachWindow(win: Window) {
 		const body = win.document.body;
-		body.classList.remove("mtl-enabled", "mtl-pointer-down", "mtl-smooth");
+		body.classList.remove("mtl-enabled", "mtl-pointer-down", "mtl-smooth", "mtl-typing");
 		body.style.removeProperty("--mtl-scroll-padding-top");
 		body.style.removeProperty("--mtl-scroll-padding-bottom");
 	}

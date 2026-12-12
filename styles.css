@@ -14,9 +14,10 @@ body.mtl-enabled .workspace-leaf-content .cm-scroller {
   }
 }
 
-/* Optional smooth scrolling: glide the active line into place instead of jumping */
-body.mtl-enabled.mtl-smooth .markdown-source-view .cm-scroller,
-body.mtl-enabled.mtl-smooth .workspace-leaf-content .cm-scroller {
+/* Optional smooth scrolling while typing: glide the active line into place instead of jumping.
+   Only while typing (mtl-typing), so outline/link jumps stay instant and accurate. */
+body.mtl-enabled.mtl-smooth.mtl-typing .markdown-source-view .cm-scroller,
+body.mtl-enabled.mtl-smooth.mtl-typing .workspace-leaf-content .cm-scroller {
   scroll-behavior: smooth;
 }
 
@@ -27,6 +28,6 @@ body.mtl-enabled.mtl-pointer-down .markdown-source-view .cm-scroller,
 body.mtl-enabled.mtl-pointer-down .workspace-leaf-content .cm-scroller {
   scroll-padding-top: 0;
   scroll-padding-bottom: 0;
-  /* Declared after the smooth rule with equal specificity, so dragging scrolls instantly */
+  /* Declared after the smooth rule, with at least equal specificity, so dragging scrolls instantly */
   scroll-behavior: auto;
 }
