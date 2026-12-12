@@ -1,6 +1,6 @@
 {
   "name": "typewriter-scroll-fix",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "Keep the active line at a fixed height with typewriter-style scrolling, without jumpy drag selection.",
   "main": "main.js",
   "scripts": {
