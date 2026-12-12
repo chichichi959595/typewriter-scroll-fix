@@ -1,0 +1,44 @@
+# Typewriter Scroll Fix
+
+[English](README.md) | **繁體中文**
+
+![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
+Obsidian 的打字機捲動 plugin：讓目前編輯的那一行固定在編輯區的某個高度，像打字機一樣。用一個滑桿就能設定這一行離頂端多遠。
+
+Fork 自 [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriterLine)（MIT）。
+
+## 和原版相比修了什麼
+
+- 拖曳反白文字，或在 gogoga Table 這類表格 plugin 裡拖曳選取儲存格時，編輯區不會再突然跳走或一路滑到底。按住滑鼠的期間會暫時停用 scroll padding。
+- 移除編輯區的 `scroll-behavior: smooth`。它會讓程式觸發的捲動變成動畫，導致捲過頭。
+
+## 功能
+
+- 一個滑桿設定頂端捲動位置（單位 vh），底部固定為 100 減去頂端
+- 打字時讓目前這一行停在你設定的位置
+
+## 安裝
+
+### 從 Obsidian 社群 plugin 安裝
+
+設定 → 社群 plugin → 瀏覽 → 搜尋 `Typewriter Scroll Fix` → 安裝 → 啟用。
+
+### 手動安裝
+
+1. 從最新的 Release 下載 `main.js`、`manifest.json`、`styles.css`。
+2. 放進 vault 的 `.obsidian/plugins/typewriter-scroll-fix/` 資料夾。
+3. 到設定 → 社群 plugin 啟用。
+
+## 開發
+
+```sh
+pnpm install
+pnpm build   # 輸出 main.js、manifest.json、styles.css 到 dist/
+```
+
+把 `dist/` 裡的三個檔案複製或做 symlink 到 `.obsidian/plugins/typewriter-scroll-fix/`。
+
+## 授權
+
+MIT。原始作品 © 2025 dmo-code；修改部分 © 2026 chichichi959595。

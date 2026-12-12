@@ -1,5 +1,7 @@
 # Typewriter Scroll Fix
 
+**English** | [繁體中文](README.zh-TW.md)
+
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
 An Obsidian plugin that keeps your active line at a fixed height in the editor, like a typewriter. You choose how far from the top the line sits with one slider.
