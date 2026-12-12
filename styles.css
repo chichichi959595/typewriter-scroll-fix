@@ -14,6 +14,12 @@ body.mtl-enabled .workspace-leaf-content .cm-scroller {
   }
 }
 
+/* Optional smooth scrolling: glide the active line into place instead of jumping */
+body.mtl-enabled.mtl-smooth .markdown-source-view .cm-scroller,
+body.mtl-enabled.mtl-smooth .workspace-leaf-content .cm-scroller {
+  scroll-behavior: smooth;
+}
+
 /* While the pointer is down (drag-selecting text or table cells), drop the
    padding so native scrollIntoView doesn't jump around the editor.
    Higher specificity than the rules above, so it wins on its own. */
@@ -21,4 +27,6 @@ body.mtl-enabled.mtl-pointer-down .markdown-source-view .cm-scroller,
 body.mtl-enabled.mtl-pointer-down .workspace-leaf-content .cm-scroller {
   scroll-padding-top: 0;
   scroll-padding-bottom: 0;
+  /* Declared after the smooth rule with equal specificity, so dragging scrolls instantly */
+  scroll-behavior: auto;
 }

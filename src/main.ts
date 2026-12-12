@@ -7,11 +7,13 @@ const LANGUAGES: LanguageSetting[] = ["auto", "en", "zh-TW"];
 interface TypewriterScrollFixSettings {
 	/** Distance of the active line from the top, in vh. Bottom is always 100 minus this. */
 	scrollPaddingTop: number;
+	smoothScroll: boolean;
 	language: LanguageSetting;
 }
 
 const DEFAULT_SETTINGS: TypewriterScrollFixSettings = {
 	scrollPaddingTop: 40,
+	smoothScroll: true,
 	language: "en",
 };
 
@@ -58,10 +60,31 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 						},
 					},
 					{
+						name: t.smoothName,
+						desc: t.smoothDesc,
+						control: {
+							type: "toggle",
+							key: "smoothScroll",
+							defaultValue: DEFAULT_SETTINGS.smoothScroll,
+						},
+					},
+				],
+			},
+			{
+				type: "group",
+				items: [
+					{
 						name: t.starName,
 						desc: t.starDesc,
 						action: () => {
 							window.open(REPO_URL);
+						},
+					},
+					{
+						name: t.issueName,
+						desc: t.issueDesc,
+						action: () => {
+							window.open(`${REPO_URL}/issues/new`);
 						},
 					},
 				],
@@ -71,6 +94,7 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 
 	getControlValue(key: string): unknown {
 		if (key === "scrollPaddingTop") return this.plugin.settings.scrollPaddingTop;
+		if (key === "smoothScroll") return this.plugin.settings.smoothScroll;
 		if (key === "language") return this.plugin.settings.language;
 		return undefined;
 	}
@@ -78,6 +102,8 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		if (key === "scrollPaddingTop" && typeof value === "number") {
 			this.plugin.settings.scrollPaddingTop = clampVh(value);
+		} else if (key === "smoothScroll" && typeof value === "boolean") {
+			this.plugin.settings.smoothScroll = value;
 		} else if (key === "language" && isLanguage(value)) {
 			this.plugin.settings.language = value;
 			this.update();
@@ -137,17 +163,18 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 
 	private detachWindow(win: Window) {
 		const body = win.document.body;
-		body.classList.remove("mtl-enabled", "mtl-pointer-down");
+		body.classList.remove("mtl-enabled", "mtl-pointer-down", "mtl-smooth");
 		body.style.removeProperty("--mtl-scroll-padding-top");
 		body.style.removeProperty("--mtl-scroll-padding-bottom");
 	}
 
 	async loadSettings() {
 		// Older versions stored the values as strings, so accept both
-		const data = (await this.loadData()) as { scrollPaddingTop?: number | string; language?: unknown } | null;
+		const data = (await this.loadData()) as { scrollPaddingTop?: number | string; smoothScroll?: unknown; language?: unknown } | null;
 		const top = Number(data?.scrollPaddingTop ?? DEFAULT_SETTINGS.scrollPaddingTop);
 		this.settings = {
 			scrollPaddingTop: clampVh(top),
+			smoothScroll: typeof data?.smoothScroll === "boolean" ? data.smoothScroll : DEFAULT_SETTINGS.smoothScroll,
 			language: isLanguage(data?.language) ? data.language : DEFAULT_SETTINGS.language,
 		};
 	}
@@ -166,5 +193,6 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		const top = this.settings.scrollPaddingTop;
 		doc.body.style.setProperty("--mtl-scroll-padding-top", `${top}vh`);
 		doc.body.style.setProperty("--mtl-scroll-padding-bottom", `${100 - top}vh`);
+		doc.body.classList.toggle("mtl-smooth", this.settings.smoothScroll);
 	}
 }
