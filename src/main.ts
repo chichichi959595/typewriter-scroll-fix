@@ -1,12 +1,18 @@
 import { App, Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
+import { LanguageSetting, strings } from "./i18n";
+
+const REPO_URL = "https://github.com/chichichi959595/typewriter-scroll-fix";
+const LANGUAGES: LanguageSetting[] = ["auto", "en", "zh-TW"];
 
 interface TypewriterScrollFixSettings {
 	/** Distance of the active line from the top, in vh. Bottom is always 100 minus this. */
 	scrollPaddingTop: number;
+	language: LanguageSetting;
 }
 
 const DEFAULT_SETTINGS: TypewriterScrollFixSettings = {
 	scrollPaddingTop: 40,
+	language: "auto",
 };
 
 class TypewriterScrollFixSettingTab extends PluginSettingTab {
@@ -18,10 +24,11 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
+		const t = strings(this.plugin.settings.language);
 		return [
 			{
-				name: "Top scroll position (vh)",
-				desc: "How far the active line sits from the top when scrolling. The bottom position is always 100 minus this value.",
+				name: t.topName,
+				desc: t.topDesc,
 				control: {
 					type: "slider",
 					key: "scrollPaddingTop",
@@ -33,26 +40,55 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 				},
 			},
 			{
-				name: "Reset to default",
-				desc: `Set the top scroll position back to ${DEFAULT_SETTINGS.scrollPaddingTop} vh.`,
+				name: t.resetName,
+				desc: t.resetDesc(DEFAULT_SETTINGS.scrollPaddingTop),
 				action: () => {
-					this.plugin.settings = { ...DEFAULT_SETTINGS };
+					this.plugin.settings.scrollPaddingTop = DEFAULT_SETTINGS.scrollPaddingTop;
 					this.update();
 					void this.plugin.saveSettings();
+				},
+			},
+			{
+				name: t.languageName,
+				desc: t.languageDesc,
+				control: {
+					type: "dropdown",
+					key: "language",
+					defaultValue: DEFAULT_SETTINGS.language,
+					options: { auto: t.languageAuto, en: "English", "zh-TW": "繁體中文" },
+				},
+			},
+			{
+				name: t.starName,
+				desc: t.starDesc,
+				action: () => {
+					window.open(REPO_URL);
 				},
 			},
 		];
 	}
 
 	getControlValue(key: string): unknown {
-		return key === "scrollPaddingTop" ? this.plugin.settings.scrollPaddingTop : undefined;
+		if (key === "scrollPaddingTop") return this.plugin.settings.scrollPaddingTop;
+		if (key === "language") return this.plugin.settings.language;
+		return undefined;
 	}
 
 	async setControlValue(key: string, value: unknown): Promise<void> {
-		if (key !== "scrollPaddingTop" || typeof value !== "number") return;
-		this.plugin.settings.scrollPaddingTop = clampVh(value);
+		if (key === "scrollPaddingTop" && typeof value === "number") {
+			this.plugin.settings.scrollPaddingTop = clampVh(value);
+		} else if (key === "language" && isLanguage(value)) {
+			this.plugin.settings.language = value;
+			this.update();
+		} else {
+			return;
+		}
 		await this.plugin.saveSettings();
 	}
+}
+
+function isLanguage(value: unknown): value is LanguageSetting {
+	return LANGUAGES.includes(value as LanguageSetting);
 }
 
 function clampVh(value: number): number {
@@ -87,9 +123,12 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 
 	async loadSettings() {
 		// Older versions stored the values as strings, so accept both
-		const data = (await this.loadData()) as { scrollPaddingTop?: number | string } | null;
+		const data = (await this.loadData()) as { scrollPaddingTop?: number | string; language?: unknown } | null;
 		const top = Number(data?.scrollPaddingTop ?? DEFAULT_SETTINGS.scrollPaddingTop);
-		this.settings = { scrollPaddingTop: clampVh(top) };
+		this.settings = {
+			scrollPaddingTop: clampVh(top),
+			language: isLanguage(data?.language) ? data.language : DEFAULT_SETTINGS.language,
+		};
 	}
 
 	async saveSettings() {

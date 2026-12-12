@@ -17,6 +17,7 @@ Forked from [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriter
 
 - One slider sets the top scroll position (in vh); the bottom is always 100 minus top
 - Keeps the active line at your preferred position while you type
+- Settings page available in English and Traditional Chinese (follows Obsidian's language by default, or choose manually)
 
 ## Installation
 

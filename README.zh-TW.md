@@ -17,6 +17,7 @@ Fork 自 [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriterLin
 
 - 一個滑桿設定頂端捲動位置（單位 vh），底部固定為 100 減去頂端
 - 打字時讓目前這一行停在你設定的位置
+- 設定頁支援英文與繁體中文（預設跟隨 Obsidian 的語言，也可以手動選擇）
 
 ## 安裝
 
