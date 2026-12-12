@@ -35,10 +35,10 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 			{
 				name: "Reset to default",
 				desc: `Set the top scroll position back to ${DEFAULT_SETTINGS.scrollPaddingTop} vh.`,
-				action: async () => {
+				action: () => {
 					this.plugin.settings = { ...DEFAULT_SETTINGS };
-					await this.plugin.saveSettings();
 					this.update();
+					void this.plugin.saveSettings();
 				},
 			},
 		];
