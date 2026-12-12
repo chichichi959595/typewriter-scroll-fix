@@ -16,7 +16,8 @@ module.exports = {
     typescript({
       tsconfig: './tsconfig.json',
       tsconfigOverride: { compilerOptions: { module: 'ESNext' } },
-      useTsconfigDeclarationDir: true
+      useTsconfigDeclarationDir: true,
+      include: ['**/*.ts']
     }),
     copy({
       targets: [

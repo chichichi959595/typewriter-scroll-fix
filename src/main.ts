@@ -103,11 +103,17 @@ export default class MyTypewriterLinePlugin extends Plugin {
 	       // Enable class and apply CSS variables
 	       document.body.classList.add("mtl-enabled");
 	       this.applyCss();
+		// Suspend scroll-padding while dragging, so native scrollIntoView does not jump
+		this.registerDomEvent(document, "pointerdown", () => document.body.classList.add("mtl-pointer-down"), true);
+		const up = () => document.body.classList.remove("mtl-pointer-down");
+		this.registerDomEvent(document, "pointerup", up, true);
+		this.registerDomEvent(document, "pointercancel", up, true);
+		this.registerDomEvent(window, "blur", up);
        }
 
 	onunload() {
 		// Remove class and custom properties
-		document.body.classList.remove("mtl-enabled");
+		document.body.classList.remove("mtl-enabled", "mtl-pointer-down");
 		document.body.style.removeProperty("--mtl-scroll-padding-top");
 		document.body.style.removeProperty("--mtl-scroll-padding-bottom");
 	}
