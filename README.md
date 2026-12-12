@@ -1,72 +1,42 @@
-# My Typewriter Line
+# Typewriter Scroll Fix
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
-![Open Issues](https://img.shields.io/github/issues-raw/dmo-code/myWriteLine?label=open%20issues)
-![Stars](https://img.shields.io/github/stars/dmo-code/myWriteLine?style=social)
-![Obsidian Plugin](https://img.shields.io/badge/Obsidian%20Plugin-Community-purple?logo=obsidian)
 
-My Typewriter Line is an Obsidian plugin that lets you set custom top and bottom scroll padding in the editor, so your active line always stays in focus—just like a typewriter. Perfect for distraction-free, focused writing.
+An Obsidian plugin that keeps your active line at a fixed height in the editor, like a typewriter. You choose how far from the top the line sits with one slider.
 
-> Note: This plugin exclusively provides this single function (dynamic scroll padding adjustment via slider).
+Forked from [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriterLine) (MIT).
+
+## What's fixed compared to the original
+
+- Dragging to select text, or cells in table plugins such as gogoga Table, no longer makes the editor jump or slide to the bottom. The scroll padding is suspended while the pointer is down.
+- Removed `scroll-behavior: smooth` from the editor, which made programmatic scrolling animate and overshoot.
 
 ## Features
 
-- Set custom top and bottom scroll padding (in vh) via a single horizontal slider
-- Bottom value is automatically calculated (always 100 minus top)
-- Keeps your cursor/active line centered or at your preferred position while typing
-- Simple, distraction-free writing experience
-
----
+- One slider sets the top scroll position (in vh); the bottom is always 100 minus top
+- Keeps the active line at your preferred position while you type
 
 ## Installation
 
 ### From Obsidian Community Plugins
 
-1. Open Obsidian and go to **Settings → Community plugins**.
-2. Click on **Browse** and search for `My Typewriter Line`.
-3. Click **Install** and then **Enable**.
+Settings → Community plugins → Browse → search `Typewriter Scroll Fix` → Install → Enable.
 
-### Manual Installation
+### Manual
 
-1. Download the latest `main.js`, `manifest.json`, and `styles.css` from the Releases page.
-2. Place these files in a new folder named `my-typewriter-line` inside your vault's `.obsidian/plugins/` directory.
-3. Restart Obsidian and enable the plugin in **Settings → Community plugins**.
+1. Download `main.js`, `manifest.json` and `styles.css` from the latest Release.
+2. Put them in `.obsidian/plugins/typewriter-scroll-fix/` inside your vault.
+3. Enable the plugin in Settings → Community plugins.
 
----
+## Development
 
-## Usage
+```sh
+pnpm install
+pnpm build   # outputs main.js, manifest.json, styles.css to dist/
+```
 
-1. Go to **Settings → My Typewriter Line**.
-2. Adjust the **Top scroll position (vh)** using the horizontal slider. The **Bottom scroll position** is automatically set so that both always add up to 100.
-3. Your active line will now stay at your preferred vertical position while you type.
-
----
-
-## Setup
-
-![Plugin Setup](img/setup.png)
-
----
-
-## Support & Feedback
-
-- For issues or feature requests, open an issue on [GitHub](https://github.com/dmo-code/myWriteLine/issues).
-
----
-
-## Developer Build Instructions
-
-If you want to build the plugin yourself:
-
-1. Make sure you have [Node.js](https://nodejs.org/) installed.
-2. Run `npm install`.
-3. Run `npm run build` to produce the build in the `dist` folder.  
-   The `manifest.json` and `styles.css` are copied to `dist/` automatically.
-4. Copy `main.js`, `manifest.json`, and `styles.css` from `dist/` to your Obsidian plugins folder:
-   `.obsidian/plugins/my-typewriter-line`.
-
----
+Copy or symlink the three files in `dist/` into `.obsidian/plugins/typewriter-scroll-fix/`.
 
 ## License
 
-MIT
+MIT. Original work © 2025 dmo-code; changes © 2026 chichichi959595.

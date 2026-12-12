@@ -1,7 +1,7 @@
 {
-  "name": "my-typewriter-line",
-  "version": "1.0.3",
-  "description": "Keep the active line in focus with customizable top and bottom scroll padding for typewriter-like editing.",
+  "name": "typewriter-scroll-fix",
+  "version": "1.1.0",
+  "description": "Keep the active line at a fixed height with typewriter-style scrolling, without jumpy drag selection.",
   "main": "main.js",
   "scripts": {
     "build": "rollup -c",
