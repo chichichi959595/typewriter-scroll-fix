@@ -1,4 +1,5 @@
 import { App, Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
+import { SmoothJump } from "./smooth-jump";
 import { LANGUAGE_DESC, LANGUAGE_NAME, LanguageSetting, strings } from "./i18n";
 
 const REPO_URL = "https://github.com/chichichi959595/typewriter-scroll-fix";
@@ -128,6 +129,8 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 	settings: TypewriterScrollFixSettings = { ...DEFAULT_SETTINGS };
 	/** Every window we are active in: the main window plus any popout windows. */
 	private windows = new Set<Window>();
+	/** Ignore scroll jumps until this time (ms), for example right after a note is opened. */
+	private suppressJumpsUntil = 0;
 
 	async onload() {
 		await this.loadSettings();
@@ -137,6 +140,8 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		this.app.workspace.onLayoutReady(() => {
 			this.app.workspace.iterateAllLeaves((leaf) => this.attachWindow(leaf.view.containerEl.win));
 		});
+		// Opening a note restores its scroll position; that is not a jump to animate
+		this.registerEvent(this.app.workspace.on("file-open", () => (this.suppressJumpsUntil = Date.now() + 600)));
 		this.registerEvent(this.app.workspace.on("window-open", (_workspaceWindow, win) => this.attachWindow(win)));
 		this.registerEvent(this.app.workspace.on("window-close", (_workspaceWindow, win) => this.windows.delete(win)));
 	}
@@ -162,7 +167,21 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		this.registerDomEvent(doc, "pointercancel", up, true);
 		this.registerDomEvent(win, "blur", up);
 
-		// Smooth scrolling is only enabled while typing. Programmatic jumps (outline, links, search)
+		// Animate big jumps (outline, links, search) ourselves, see smooth-jump.ts
+		const jump = new SmoothJump(win, {
+			isEnabled: () => this.settings.smoothScroll,
+			isBusy: () =>
+				Date.now() < this.suppressJumpsUntil ||
+				doc.body.classList.contains("mtl-typing") ||
+				doc.body.classList.contains("mtl-pointer-down"),
+		});
+		jump.seed(doc);
+		this.registerDomEvent(doc, "scroll", (e) => jump.onScroll(e), true);
+		this.registerDomEvent(doc, "pointerup", () => jump.noteClick(), true);
+		this.registerDomEvent(doc, "wheel", () => jump.noteUserScroll(), { capture: true, passive: true });
+		this.registerDomEvent(doc, "touchmove", () => jump.noteUserScroll(), { capture: true, passive: true });
+
+		// Smooth scrolling while typing is done by CSS, and only then. Programmatic jumps (outline, links, search)
 		// must stay instant: CodeMirror corrects its scroll target after measuring, and a running
 		// smooth scroll makes that correction read a mid-animation position and land in the wrong place.
 		let typingTimer = 0;
