@@ -6,8 +6,6 @@ type Locale = "en" | "zh-TW";
 const en = {
 	topName: "Top scroll position (vh)",
 	topDesc: "How far the active line sits from the top when scrolling. The bottom position is always 100 minus this value.",
-	languageName: "Language",
-	languageDesc: "Language of this settings page.",
 	languageAuto: "Auto (follow Obsidian)",
 	starName: "Star on GitHub",
 	starDesc: "If this plugin helps you, a star on GitHub is appreciated. Opens the repository page in your browser.",
@@ -16,12 +14,14 @@ const en = {
 const zhTW: typeof en = {
 	topName: "上方捲動位置（vh）",
 	topDesc: "捲動時，目前編輯的那一行離編輯區上方有多遠。下方位置固定為 100 減去這個值。",
-	languageName: "語言",
-	languageDesc: "這個設定頁顯示的語言。",
 	languageAuto: "自動（跟隨 Obsidian）",
 	starName: "到 GitHub 按星星",
 	starDesc: "如果這個 plugin 對你有幫助，歡迎到 GitHub 按個星星。會在瀏覽器開啟 repo 頁面。",
 };
+
+// The language setting itself is always shown in English, so it stays findable after a wrong choice
+export const LANGUAGE_NAME = "Language";
+export const LANGUAGE_DESC = "Language of this settings page.";
 
 const messages: Record<Locale, typeof en> = { en, "zh-TW": zhTW };
 

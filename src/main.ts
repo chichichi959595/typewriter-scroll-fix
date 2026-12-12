@@ -1,5 +1,5 @@
 import { App, Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
-import { LanguageSetting, strings } from "./i18n";
+import { LANGUAGE_DESC, LANGUAGE_NAME, LanguageSetting, strings } from "./i18n";
 
 const REPO_URL = "https://github.com/chichichi959595/typewriter-scroll-fix";
 const LANGUAGES: LanguageSetting[] = ["auto", "en", "zh-TW"];
@@ -30,8 +30,8 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 				type: "group",
 				items: [
 					{
-						name: t.languageName,
-						desc: t.languageDesc,
+						name: LANGUAGE_NAME,
+						desc: LANGUAGE_DESC,
 						control: {
 							type: "dropdown",
 							key: "language",
@@ -98,28 +98,48 @@ function clampVh(value: number): number {
 
 export default class TypewriterScrollFixPlugin extends Plugin {
 	settings: TypewriterScrollFixSettings = { ...DEFAULT_SETTINGS };
+	/** Every window we are active in: the main window plus any popout windows. */
+	private windows = new Set<Window>();
 
 	async onload() {
 		await this.loadSettings();
 		this.addSettingTab(new TypewriterScrollFixSettingTab(this.app, this));
 
-		// Enable class and apply CSS variables
-		document.body.classList.add("mtl-enabled");
-		this.applyCss();
-
-		// Suspend scroll-padding while dragging, so native scrollIntoView does not jump
-		this.registerDomEvent(document, "pointerdown", () => document.body.classList.add("mtl-pointer-down"), true);
-		const up = () => document.body.classList.remove("mtl-pointer-down");
-		this.registerDomEvent(document, "pointerup", up, true);
-		this.registerDomEvent(document, "pointercancel", up, true);
-		this.registerDomEvent(window, "blur", up);
+		this.attachWindow(this.app.workspace.containerEl.win);
+		this.app.workspace.onLayoutReady(() => {
+			this.app.workspace.iterateAllLeaves((leaf) => this.attachWindow(leaf.view.containerEl.win));
+		});
+		this.registerEvent(this.app.workspace.on("window-open", (_workspaceWindow, win) => this.attachWindow(win)));
+		this.registerEvent(this.app.workspace.on("window-close", (_workspaceWindow, win) => this.windows.delete(win)));
 	}
 
 	onunload() {
-		// Remove class and custom properties
-		document.body.classList.remove("mtl-enabled", "mtl-pointer-down");
-		document.body.style.removeProperty("--mtl-scroll-padding-top");
-		document.body.style.removeProperty("--mtl-scroll-padding-bottom");
+		for (const win of this.windows) this.detachWindow(win);
+		this.windows.clear();
+	}
+
+	private attachWindow(win: Window) {
+		if (this.windows.has(win)) return;
+		this.windows.add(win);
+
+		const doc = win.document;
+		// Enable class and apply CSS variables
+		doc.body.classList.add("mtl-enabled");
+		this.applyCssTo(doc);
+
+		// Suspend scroll-padding while dragging, so native scrollIntoView does not jump
+		const up = () => doc.body.classList.remove("mtl-pointer-down");
+		this.registerDomEvent(doc, "pointerdown", () => doc.body.classList.add("mtl-pointer-down"), true);
+		this.registerDomEvent(doc, "pointerup", up, true);
+		this.registerDomEvent(doc, "pointercancel", up, true);
+		this.registerDomEvent(win, "blur", up);
+	}
+
+	private detachWindow(win: Window) {
+		const body = win.document.body;
+		body.classList.remove("mtl-enabled", "mtl-pointer-down");
+		body.style.removeProperty("--mtl-scroll-padding-top");
+		body.style.removeProperty("--mtl-scroll-padding-bottom");
 	}
 
 	async loadSettings() {
@@ -138,9 +158,13 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 	}
 
 	applyCss() {
+		for (const win of this.windows) this.applyCssTo(win.document);
+	}
+
+	private applyCssTo(doc: Document) {
 		// Update CSS custom properties instead of injecting styles
 		const top = this.settings.scrollPaddingTop;
-		document.body.style.setProperty("--mtl-scroll-padding-top", `${top}vh`);
-		document.body.style.setProperty("--mtl-scroll-padding-bottom", `${100 - top}vh`);
+		doc.body.style.setProperty("--mtl-scroll-padding-top", `${top}vh`);
+		doc.body.style.setProperty("--mtl-scroll-padding-bottom", `${100 - top}vh`);
 	}
 }
