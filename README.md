@@ -22,15 +22,24 @@ Forked from [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriter
 
 ## Installation
 
-### From Obsidian Community Plugins
+### Option 1: BRAT (recommended while awaiting community review)
 
-Settings → Community plugins → Browse → search `Typewriter Scroll Fix` → Install → Enable.
+1. Install **BRAT** from Community plugins.
+2. Open the command palette and run **BRAT: Add a beta plugin for testing**.
+3. Paste `chichichi959595/typewriter-scroll-fix` and click **Add Plugin**.
+4. Go to Settings → Community plugins, refresh the list, and enable **Typewriter Scroll Fix**.
 
-### Manual
+BRAT keeps the plugin updated. Requires Obsidian 1.13.1 or later.
 
-1. Download `main.js`, `manifest.json` and `styles.css` from the latest Release.
+### Option 2: Manual
+
+1. Download `main.js`, `manifest.json` and `styles.css` from the [latest release](https://github.com/chichichi959595/typewriter-scroll-fix/releases/latest).
 2. Put them in `.obsidian/plugins/typewriter-scroll-fix/` inside your vault.
 3. Enable the plugin in Settings → Community plugins.
+
+### Option 3: Community plugins (after approval)
+
+Settings → Community plugins → Browse → search `Typewriter Scroll Fix`. Not available until the plugin passes Obsidian's review.
 
 ## Development
 

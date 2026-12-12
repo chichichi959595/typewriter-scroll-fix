@@ -22,15 +22,24 @@ Fork 自 [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriterLin
 
 ## 安裝
 
-### 從 Obsidian 社群 plugin 安裝
+### 方式一：BRAT（審核期間建議）
 
-設定 → 社群 plugin → 瀏覽 → 搜尋 `Typewriter Scroll Fix` → 安裝 → 啟用。
+1. 在社群 plugin 安裝 **BRAT**。
+2. 開啟指令面板，執行 **BRAT: Add a beta plugin for testing**。
+3. 貼上 `chichichi959595/typewriter-scroll-fix`，按 **Add Plugin**。
+4. 到設定 → 社群 plugin，重新整理清單，啟用 **Typewriter Scroll Fix**。
 
-### 手動安裝
+BRAT 會自動幫你更新。需要 Obsidian 1.13.1 以上。
 
-1. 從最新的 Release 下載 `main.js`、`manifest.json`、`styles.css`。
+### 方式二：手動安裝
+
+1. 到[最新 Release](https://github.com/chichichi959595/typewriter-scroll-fix/releases/latest) 下載 `main.js`、`manifest.json`、`styles.css`。
 2. 放進 vault 的 `.obsidian/plugins/typewriter-scroll-fix/` 資料夾。
 3. 到設定 → 社群 plugin 啟用。
+
+### 方式三：社群 plugin（審核通過後）
+
+設定 → 社群 plugin → 瀏覽 → 搜尋 `Typewriter Scroll Fix`。通過 Obsidian 審核之前搜不到。
 
 ## 開發
 
