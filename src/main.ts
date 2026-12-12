@@ -27,34 +27,44 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 		const t = strings(this.plugin.settings.language);
 		return [
 			{
-				name: t.topName,
-				desc: t.topDesc,
-				control: {
-					type: "slider",
-					key: "scrollPaddingTop",
-					min: 0,
-					max: 100,
-					step: 1,
-					defaultValue: DEFAULT_SETTINGS.scrollPaddingTop,
-					displayFormat: (value: number) => `${value} vh`,
-				},
+				type: "group",
+				items: [
+					{
+						name: t.languageName,
+						desc: t.languageDesc,
+						control: {
+							type: "dropdown",
+							key: "language",
+							defaultValue: DEFAULT_SETTINGS.language,
+							options: { auto: t.languageAuto, en: "English", "zh-TW": "繁體中文" },
+						},
+					},
+				],
 			},
 			{
-				name: t.languageName,
-				desc: t.languageDesc,
-				control: {
-					type: "dropdown",
-					key: "language",
-					defaultValue: DEFAULT_SETTINGS.language,
-					options: { auto: t.languageAuto, en: "English", "zh-TW": "繁體中文" },
-				},
-			},
-			{
-				name: t.starName,
-				desc: t.starDesc,
-				action: () => {
-					window.open(REPO_URL);
-				},
+				type: "group",
+				items: [
+					{
+						name: t.topName,
+						desc: t.topDesc,
+						control: {
+							type: "slider",
+							key: "scrollPaddingTop",
+							min: 0,
+							max: 100,
+							step: 1,
+							defaultValue: DEFAULT_SETTINGS.scrollPaddingTop,
+							displayFormat: (value: number) => `${value} vh`,
+						},
+					},
+					{
+						name: t.starName,
+						desc: t.starDesc,
+						action: () => {
+							window.open(REPO_URL);
+						},
+					},
+				],
 			},
 		];
 	}
