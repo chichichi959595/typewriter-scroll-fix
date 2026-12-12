@@ -1,115 +1,82 @@
-import { App, Plugin, PluginSettingTab, Setting } from "obsidian";
+import { App, Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 
-
-interface MyTypewriterLineSettings {
-	scrollPaddingTop: string;
-	scrollPaddingBottom: string;
+interface TypewriterScrollFixSettings {
+	/** Distance of the active line from the top, in vh. Bottom is always 100 minus this. */
+	scrollPaddingTop: number;
 }
 
-
-const DEFAULT_SETTINGS: MyTypewriterLineSettings = {
-	scrollPaddingTop: "40",
-	scrollPaddingBottom: "60"
+const DEFAULT_SETTINGS: TypewriterScrollFixSettings = {
+	scrollPaddingTop: 40,
 };
 
-class MyTypewriterLineSettingTab extends PluginSettingTab {
-	// Default values for the plugin
-	private readonly defaultSettings = {
-		scrollPaddingTop: "40",
-		scrollPaddingBottom: "60"
-	};
-       plugin: MyTypewriterLinePlugin;
+class TypewriterScrollFixSettingTab extends PluginSettingTab {
+	plugin: TypewriterScrollFixPlugin;
 
-       constructor(app: App, plugin: MyTypewriterLinePlugin) {
-	       super(app, plugin);
-	       this.plugin = plugin;
-       }
+	constructor(app: App, plugin: TypewriterScrollFixPlugin) {
+		super(app, plugin);
+		this.plugin = plugin;
+	}
 
-			display(): void {
-				const { containerEl } = this;
-				containerEl.empty();
-
-				// Section heading (avoid top-level h2)
-				const heading = new Setting(containerEl)
-					.setName("Scrolling")
-					.setDesc("Top and bottom (vh) always add up to 100.");
-				heading.setHeading?.();
-
-				let warningEl: HTMLElement | null = null;
-
-				const validateAndSave = async (top: string) => {
-					const topNum = Number(top);
-					const bottomNum = 100 - topNum;
-					if (warningEl) warningEl.remove();
-					if (isNaN(topNum) || topNum < 0 || topNum > 100) {
-						warningEl = containerEl.createEl("div", { text: "Value must be between 0 and 100!", cls: "mod-warning" });
-						return false;
-					}
-					this.plugin.settings.scrollPaddingTop = topNum.toString();
-					this.plugin.settings.scrollPaddingBottom = bottomNum.toString();
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return [
+			{
+				name: "Top scroll position (vh)",
+				desc: "How far the active line sits from the top when scrolling. The bottom position is always 100 minus this value.",
+				control: {
+					type: "slider",
+					key: "scrollPaddingTop",
+					min: 0,
+					max: 100,
+					step: 1,
+					defaultValue: DEFAULT_SETTINGS.scrollPaddingTop,
+					displayFormat: (value: number) => `${value} vh`,
+				},
+			},
+			{
+				name: "Reset to default",
+				desc: `Set the top scroll position back to ${DEFAULT_SETTINGS.scrollPaddingTop} vh.`,
+				action: async () => {
+					this.plugin.settings = { ...DEFAULT_SETTINGS };
 					await this.plugin.saveSettings();
-					return true;
-				};
+					this.update();
+				},
+			},
+		];
+	}
 
-				let topValue = Number(this.plugin.settings.scrollPaddingTop);
+	getControlValue(key: string): unknown {
+		return key === "scrollPaddingTop" ? this.plugin.settings.scrollPaddingTop : undefined;
+	}
 
-				// Slider for top scroll position (0–100)
-				new Setting(containerEl)
-					.setName("Top scroll position (vh)")
-					.setDesc("Determines how far the text is from the top when scrolling.")
-					.addSlider((slider) => {
-						slider
-							.setLimits(0, 100, 1)
-							.setValue(topValue)
-							.setDynamicTooltip()
-							.onChange(async (value: number) => {
-								topValue = value;
-								await validateAndSave(topValue.toString());
-								// Update bottom read-only field
-								if (bottomText) bottomText.setValue(String(100 - topValue));
-							});
-					});
-
-				// Read-only display for bottom scroll position
-				let bottomText: import("obsidian").TextComponent | null = null;
-				new Setting(containerEl)
-					.setName("Bottom scroll position (vh)")
-					.setDesc("Automatically calculated as 100 minus top.")
-					.addText((text) => {
-						bottomText = text;
-						text.setValue(String(100 - topValue)).setDisabled(true);
-					});
-
-				// Reset button
-				new Setting(containerEl)
-					.addButton((btn) =>
-						btn.setButtonText("Reset to default")
-							.setCta()
-							.onClick(async () => {
-								this.plugin.settings = { ...this.defaultSettings };
-								await this.plugin.saveSettings();
-								this.display(); // Reload UI
-							})
-					);
-			}
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		if (key !== "scrollPaddingTop" || typeof value !== "number") return;
+		this.plugin.settings.scrollPaddingTop = clampVh(value);
+		await this.plugin.saveSettings();
+	}
 }
 
-export default class MyTypewriterLinePlugin extends Plugin {
-	settings!: MyTypewriterLineSettings;
+function clampVh(value: number): number {
+	return Number.isFinite(value) ? Math.min(100, Math.max(0, Math.round(value))) : DEFAULT_SETTINGS.scrollPaddingTop;
+}
 
-       async onload() {
-	       await this.loadSettings();
-	       this.addSettingTab(new MyTypewriterLineSettingTab(this.app, this));
-	       // Enable class and apply CSS variables
-	       document.body.classList.add("mtl-enabled");
-	       this.applyCss();
+export default class TypewriterScrollFixPlugin extends Plugin {
+	settings: TypewriterScrollFixSettings = { ...DEFAULT_SETTINGS };
+
+	async onload() {
+		await this.loadSettings();
+		this.addSettingTab(new TypewriterScrollFixSettingTab(this.app, this));
+
+		// Enable class and apply CSS variables
+		document.body.classList.add("mtl-enabled");
+		this.applyCss();
+
 		// Suspend scroll-padding while dragging, so native scrollIntoView does not jump
 		this.registerDomEvent(document, "pointerdown", () => document.body.classList.add("mtl-pointer-down"), true);
 		const up = () => document.body.classList.remove("mtl-pointer-down");
 		this.registerDomEvent(document, "pointerup", up, true);
 		this.registerDomEvent(document, "pointercancel", up, true);
 		this.registerDomEvent(window, "blur", up);
-       }
+	}
 
 	onunload() {
 		// Remove class and custom properties
@@ -118,9 +85,12 @@ export default class MyTypewriterLinePlugin extends Plugin {
 		document.body.style.removeProperty("--mtl-scroll-padding-bottom");
 	}
 
-       async loadSettings() {
-	       this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
-       }
+	async loadSettings() {
+		// Older versions stored the values as strings, so accept both
+		const data = (await this.loadData()) as { scrollPaddingTop?: number | string } | null;
+		const top = Number(data?.scrollPaddingTop ?? DEFAULT_SETTINGS.scrollPaddingTop);
+		this.settings = { scrollPaddingTop: clampVh(top) };
+	}
 
 	async saveSettings() {
 		await this.saveData(this.settings);
@@ -129,7 +99,8 @@ export default class MyTypewriterLinePlugin extends Plugin {
 
 	applyCss() {
 		// Update CSS custom properties instead of injecting styles
-		document.body.style.setProperty("--mtl-scroll-padding-top", `${this.settings.scrollPaddingTop}vh`);
-		document.body.style.setProperty("--mtl-scroll-padding-bottom", `${this.settings.scrollPaddingBottom}vh`);
+		const top = this.settings.scrollPaddingTop;
+		document.body.style.setProperty("--mtl-scroll-padding-top", `${top}vh`);
+		document.body.style.setProperty("--mtl-scroll-padding-bottom", `${100 - top}vh`);
 	}
 }

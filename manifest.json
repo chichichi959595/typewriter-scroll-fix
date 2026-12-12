@@ -1,8 +1,8 @@
 {
   "id": "typewriter-scroll-fix",
   "name": "Typewriter Scroll Fix",
-  "version": "1.1.1",
-  "minAppVersion": "0.15.0",
+  "version": "1.2.0",
+  "minAppVersion": "1.13.1",
   "description": "Keep the active line at a fixed height with typewriter-style scrolling, without jumpy drag selection.",
   "author": "chichichi959595",
   "authorUrl": "https://github.com/chichichi959595",
