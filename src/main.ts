@@ -12,7 +12,7 @@ interface TypewriterScrollFixSettings {
 
 const DEFAULT_SETTINGS: TypewriterScrollFixSettings = {
 	scrollPaddingTop: 40,
-	language: "auto",
+	language: "en",
 };
 
 class TypewriterScrollFixSettingTab extends PluginSettingTab {
