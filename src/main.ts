@@ -40,15 +40,6 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 				},
 			},
 			{
-				name: t.resetName,
-				desc: t.resetDesc(DEFAULT_SETTINGS.scrollPaddingTop),
-				action: () => {
-					this.plugin.settings.scrollPaddingTop = DEFAULT_SETTINGS.scrollPaddingTop;
-					this.update();
-					void this.plugin.saveSettings();
-				},
-			},
-			{
 				name: t.languageName,
 				desc: t.languageDesc,
 				control: {

@@ -6,8 +6,6 @@ type Locale = "en" | "zh-TW";
 const en = {
 	topName: "Top scroll position (vh)",
 	topDesc: "How far the active line sits from the top when scrolling. The bottom position is always 100 minus this value.",
-	resetName: "Reset to default",
-	resetDesc: (vh: number) => `Set the top scroll position back to ${vh} vh.`,
 	languageName: "Language",
 	languageDesc: "Language of this settings page.",
 	languageAuto: "Auto (follow Obsidian)",
@@ -18,8 +16,6 @@ const en = {
 const zhTW: typeof en = {
 	topName: "上方捲動位置（vh）",
 	topDesc: "捲動時，目前編輯的那一行離編輯區上方有多遠。下方位置固定為 100 減去這個值。",
-	resetName: "重設為預設值",
-	resetDesc: (vh: number) => `把上方捲動位置改回 ${vh} vh。`,
 	languageName: "語言",
 	languageDesc: "這個設定頁顯示的語言。",
 	languageAuto: "自動（跟隨 Obsidian）",
