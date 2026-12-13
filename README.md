@@ -17,7 +17,7 @@ Forked from [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriter
 
 - One slider sets the top scroll position (in vh); the bottom is always 100 minus top
 - Keeps the active line at your preferred position while you type
-- Optional smooth scrolling (on by default, can be turned off in settings): the line glides into place while you type, and jumps from the outline or links slide to their target instead of snapping
+- Two separate smooth scrolling switches (both on by default): the line glides into place while you type, and jumps from the outline or links slide to their target instead of snapping
 - Settings page available in English and Traditional Chinese (follows Obsidian's language by default, or choose manually)
 
 ## Installation

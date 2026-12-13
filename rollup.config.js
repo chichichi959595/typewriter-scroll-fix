@@ -10,7 +10,7 @@ module.exports = {
     sourcemap: false,
     entryFileNames: 'main.js',
   },
-  external: ['obsidian'],
+  external: ['obsidian', '@codemirror/view', '@codemirror/state'],
   plugins: [
     nodeResolve(),
     typescript({

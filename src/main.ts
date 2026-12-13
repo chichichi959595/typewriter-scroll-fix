@@ -10,13 +10,15 @@ const LANGUAGES: LanguageSetting[] = ["auto", "en", "zh-TW"];
 interface TypewriterScrollFixSettings {
 	/** Distance of the active line from the top, in vh. Bottom is always 100 minus this. */
 	scrollPaddingTop: number;
-	smoothScroll: boolean;
+	smoothTyping: boolean;
+	smoothJump: boolean;
 	language: LanguageSetting;
 }
 
 const DEFAULT_SETTINGS: TypewriterScrollFixSettings = {
 	scrollPaddingTop: 40,
-	smoothScroll: true,
+	smoothTyping: true,
+	smoothJump: true,
 	language: "en",
 };
 
@@ -63,12 +65,21 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 						},
 					},
 					{
-						name: t.smoothName,
-						desc: t.smoothDesc,
+						name: t.smoothTypingName,
+						desc: t.smoothTypingDesc,
 						control: {
 							type: "toggle",
-							key: "smoothScroll",
-							defaultValue: DEFAULT_SETTINGS.smoothScroll,
+							key: "smoothTyping",
+							defaultValue: DEFAULT_SETTINGS.smoothTyping,
+						},
+					},
+					{
+						name: t.smoothJumpName,
+						desc: t.smoothJumpDesc,
+						control: {
+							type: "toggle",
+							key: "smoothJump",
+							defaultValue: DEFAULT_SETTINGS.smoothJump,
 						},
 					},
 				],
@@ -97,7 +108,8 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 
 	getControlValue(key: string): unknown {
 		if (key === "scrollPaddingTop") return this.plugin.settings.scrollPaddingTop;
-		if (key === "smoothScroll") return this.plugin.settings.smoothScroll;
+		if (key === "smoothTyping") return this.plugin.settings.smoothTyping;
+		if (key === "smoothJump") return this.plugin.settings.smoothJump;
 		if (key === "language") return this.plugin.settings.language;
 		return undefined;
 	}
@@ -105,8 +117,10 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		if (key === "scrollPaddingTop" && typeof value === "number") {
 			this.plugin.settings.scrollPaddingTop = clampVh(value);
-		} else if (key === "smoothScroll" && typeof value === "boolean") {
-			this.plugin.settings.smoothScroll = value;
+		} else if (key === "smoothTyping" && typeof value === "boolean") {
+			this.plugin.settings.smoothTyping = value;
+		} else if (key === "smoothJump" && typeof value === "boolean") {
+			this.plugin.settings.smoothJump = value;
 		} else if (key === "language" && isLanguage(value)) {
 			this.plugin.settings.language = value;
 			this.update();
@@ -115,6 +129,10 @@ class TypewriterScrollFixSettingTab extends PluginSettingTab {
 		}
 		await this.plugin.saveSettings();
 	}
+}
+
+function flag(value: unknown, fallback: boolean): boolean {
+	return typeof value === "boolean" ? value : fallback;
 }
 
 function isLanguage(value: unknown): value is LanguageSetting {
@@ -131,10 +149,20 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 	private windows = new Set<Window>();
 	/** Ignore scroll jumps until this time (ms), for example right after a note is opened. */
 	private suppressJumpsUntil = 0;
+	private jump = new SmoothJump({
+		isEnabled: () => this.settings.smoothJump,
+		isBusy: (doc) =>
+			Date.now() < this.suppressJumpsUntil ||
+			doc.body.classList.contains("mtl-typing") ||
+			doc.body.classList.contains("mtl-pointer-down"),
+	});
 
 	async onload() {
 		await this.loadSettings();
 		this.addSettingTab(new TypewriterScrollFixSettingTab(this.app, this));
+
+		// Animate jumps from the outline, links and search ourselves, see smooth-jump.ts
+		this.registerEditorExtension(this.jump.extension());
 
 		this.attachWindow(this.app.workspace.containerEl.win);
 		this.app.workspace.onLayoutReady(() => {
@@ -167,19 +195,8 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		this.registerDomEvent(doc, "pointercancel", up, true);
 		this.registerDomEvent(win, "blur", up);
 
-		// Animate big jumps (outline, links, search) ourselves, see smooth-jump.ts
-		const jump = new SmoothJump(win, {
-			isEnabled: () => this.settings.smoothScroll,
-			isBusy: () =>
-				Date.now() < this.suppressJumpsUntil ||
-				doc.body.classList.contains("mtl-typing") ||
-				doc.body.classList.contains("mtl-pointer-down"),
-		});
-		jump.seed(doc);
-		this.registerDomEvent(doc, "scroll", (e) => jump.onScroll(e), true);
-		this.registerDomEvent(doc, "pointerup", () => jump.noteClick(), true);
-		this.registerDomEvent(doc, "wheel", () => jump.noteUserScroll(), { capture: true, passive: true });
-		this.registerDomEvent(doc, "touchmove", () => jump.noteUserScroll(), { capture: true, passive: true });
+		this.registerDomEvent(doc, "wheel", () => this.jump.noteUserScroll(), { capture: true, passive: true });
+		this.registerDomEvent(doc, "touchmove", () => this.jump.noteUserScroll(), { capture: true, passive: true });
 
 		// Smooth scrolling while typing is done by CSS, and only then. Programmatic jumps (outline, links, search)
 		// must stay instant: CodeMirror corrects its scroll target after measuring, and a running
@@ -203,11 +220,13 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 
 	async loadSettings() {
 		// Older versions stored the values as strings, so accept both
-		const data = (await this.loadData()) as { scrollPaddingTop?: number | string; smoothScroll?: unknown; language?: unknown } | null;
+		const data = (await this.loadData()) as { scrollPaddingTop?: number | string; smoothScroll?: unknown; smoothTyping?: unknown; smoothJump?: unknown; language?: unknown } | null;
 		const top = Number(data?.scrollPaddingTop ?? DEFAULT_SETTINGS.scrollPaddingTop);
 		this.settings = {
 			scrollPaddingTop: clampVh(top),
-			smoothScroll: typeof data?.smoothScroll === "boolean" ? data.smoothScroll : DEFAULT_SETTINGS.smoothScroll,
+			// "smoothScroll" was a single switch in 1.4.x and 1.5.0; it now controls both
+			smoothTyping: flag(data?.smoothTyping, flag(data?.smoothScroll, DEFAULT_SETTINGS.smoothTyping)),
+			smoothJump: flag(data?.smoothJump, flag(data?.smoothScroll, DEFAULT_SETTINGS.smoothJump)),
 			language: isLanguage(data?.language) ? data.language : DEFAULT_SETTINGS.language,
 		};
 	}
@@ -226,6 +245,6 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		const top = this.settings.scrollPaddingTop;
 		doc.body.style.setProperty("--mtl-scroll-padding-top", `${top}vh`);
 		doc.body.style.setProperty("--mtl-scroll-padding-bottom", `${100 - top}vh`);
-		doc.body.classList.toggle("mtl-smooth", this.settings.smoothScroll);
+		doc.body.classList.toggle("mtl-smooth", this.settings.smoothTyping);
 	}
 }

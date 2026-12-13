@@ -1,163 +1,139 @@
+import { EditorView } from "@codemirror/view";
+import type { SelectionRange } from "@codemirror/state";
+
 /**
- * Animates large programmatic scroll jumps (outline, links, search results).
+ * Animates jumps from the outline, links and search results.
  *
- * The browser's own `scroll-behavior: smooth` is not usable for these: CodeMirror scrolls to an
- * estimated position, measures, then corrects itself, and a running smooth scroll makes the
- * correction read a mid-animation position and stop in the wrong place.
- *
- * Instead we let the jump happen instantly (so the destination is always the one Obsidian
- * computed), catch it in the scroll event before the frame is painted, put the scroller back
- * where it was, and animate to the destination ourselves. If the destination changes while
- * animating (CodeMirror's correction), we simply adopt the new one.
+ * CodeMirror scrolls to an estimated position, measures, then corrects itself. Any attempt to animate
+ * the scroller while that happens ends in a fight, so we take the jump over before CodeMirror does:
+ * a `scrollHandler` receives the scroll request, we glide there ourselves, and only at the end hand the
+ * (by then tiny) last step back to CodeMirror so it lands exactly. A new jump while one is running just
+ * replaces it, because nothing else is moving the scroller.
  */
 
 /** Smallest jump worth animating, in px. */
 const MIN_JUMP = 120;
 /** Input this recent means the user is scrolling by hand, so leave it alone. */
 const USER_INPUT_MS = 150;
-/**
- * While animating, a position change smaller than this is CodeMirror re-anchoring after it measured
- * newly rendered lines. Larger means a new destination (another click, or an estimate correction).
- */
-const REANCHOR_MAX = 80;
-/** A click this recent means a position change is a new destination, not a re-anchor. */
-const CLICK_MS = 700;
-
-interface ScrollerState {
-	/** Last scroll position we saw settle. */
-	last: number;
-	/** Position we last wrote ourselves, to recognise our own scroll events. */
-	written: number;
-	anim: { from: number; to: number; start: number; duration: number; raf: number } | null;
-}
+/** If the scroller is this far from where we put it, something else took over: stop. */
+const TAKEOVER_PX = 60;
+/** Extra frames allowed after the glide for the estimate to converge on the exact target. */
+const SETTLE_FRAMES = 20;
 
 export interface SmoothJumpHost {
 	isEnabled(): boolean;
 	/** True while another mechanism owns scrolling (typing, drag-selecting) or a note is being opened. */
-	isBusy(): boolean;
+	isBusy(doc: Document): boolean;
+}
+
+interface Anim {
+	raf: number;
 }
 
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export class SmoothJump {
-	private states = new WeakMap<HTMLElement, ScrollerState>();
+	private anims = new WeakMap<EditorView, Anim>();
+	/** Views whose next scroll request is our own final step and must go through untouched. */
+	private pass = new WeakSet<EditorView>();
 	private lastWheel = 0;
-	private lastClick = 0;
 
-	constructor(private win: Window, private host: SmoothJumpHost) {}
+	constructor(private host: SmoothJumpHost) {}
 
 	/** Call for each `wheel` / `touchmove` event so manual scrolling is never animated. */
 	noteUserScroll() {
 		this.lastWheel = performance.now();
 	}
 
-	/** Call on `pointerup`: a jump right after a click is a new destination. */
-	noteClick() {
-		this.lastClick = performance.now();
+	/** The CodeMirror extension to register with `registerEditorExtension`. */
+	extension() {
+		return EditorView.scrollHandler.of((view, range, options) => this.handle(view, range, options.y));
 	}
 
-	/** Seed the position of scrollers that already exist when the plugin loads. */
-	seed(doc: Document) {
-		doc.querySelectorAll<HTMLElement>(".cm-scroller").forEach((el) => {
-			this.states.set(el, { last: el.scrollTop, written: -1, anim: null });
-		});
-	}
-
-	onScroll(event: Event) {
-		const el = event.target;
-		if (!(el instanceof HTMLElement) || !el.classList.contains("cm-scroller")) return;
-
-		const cur = el.scrollTop;
-		let st = this.states.get(el);
-		if (!st) {
-			// First time we see this scroller (for example a note was just opened): never animate
-			st = { last: cur, written: -1, anim: null };
-			this.states.set(el, st);
-			return;
+	private handle(view: EditorView, range: SelectionRange, y: string): boolean {
+		if (this.pass.has(view)) {
+			this.pass.delete(view);
+			return false;
 		}
+		// Jumps from the outline and links ask for the target to be centered; typing and clicking do not
+		if (y !== "center") return false;
 
-		// While animating, external changes are detected in the frame loop (scroll events arrive late)
-		if (st.anim) return;
+		const doc = view.dom.ownerDocument;
+		const win = doc.defaultView;
+		if (!win || !this.host.isEnabled() || this.host.isBusy(doc)) return false;
+		if (performance.now() - this.lastWheel < USER_INPUT_MS) return false;
+		if (win.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
 
-		const delta = cur - st.last;
-		if (!this.canAnimate() || Math.abs(delta) < MIN_JUMP) {
-			st.last = cur;
-			return;
-		}
+		const from = view.scrollDOM.scrollTop;
+		const running = this.anims.get(view);
+		if (!running && Math.abs(this.estimateOf(view, range) - from) < MIN_JUMP) return false;
 
-		this.start(el, st, st.last, cur);
+		if (running) win.cancelAnimationFrame(running.raf);
+		this.animate(view, range, from, win);
+		return true;
 	}
 
-	private canAnimate(): boolean {
-		return this.host.isEnabled() && !this.host.isBusy() && !this.userIsScrolling() && !this.reducedMotion();
+	/** Estimated scrollTop that centers the range's line, from line heights (rough until the line is rendered). */
+	private estimateOf(view: EditorView, range: SelectionRange): number {
+		const el = view.scrollDOM;
+		const pos = Math.min(range.head, view.state.doc.length);
+		const block = view.lineBlockAt(pos);
+		const top = block.top + view.documentPadding.top + block.height / 2 - el.clientHeight / 2;
+		return this.clamp(el, top);
 	}
 
-	private userIsScrolling(): boolean {
-		return performance.now() - this.lastWheel < USER_INPUT_MS;
+	/** Exact scrollTop that centers the text line, as CodeMirror does. Null while the line is not rendered. */
+	private exactOf(view: EditorView, range: SelectionRange): number | null {
+		const el = view.scrollDOM;
+		const coords = view.coordsAtPos(Math.min(range.head, view.state.doc.length));
+		if (!coords) return null;
+		const box = el.getBoundingClientRect();
+		return this.clamp(el, el.scrollTop + (coords.top + coords.bottom) / 2 - (box.top + box.bottom) / 2);
 	}
 
-	private reducedMotion(): boolean {
-		return this.win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	private clamp(el: HTMLElement, top: number): number {
+		return Math.max(0, Math.min(top, el.scrollHeight - el.clientHeight));
 	}
 
-	private write(el: HTMLElement, st: ScrollerState, value: number) {
-		el.scrollTop = value;
-		st.written = el.scrollTop; // read back: the browser clamps and rounds
-	}
-
-	private start(el: HTMLElement, st: ScrollerState, from: number, to: number) {
-		const distance = Math.abs(to - from);
-		const duration = Math.min(600, 250 + distance / 6);
-		st.anim = { from, to, start: performance.now(), duration, raf: 0 };
-		// Undo the jump before the frame is painted
-		this.write(el, st, from);
+	private animate(view: EditorView, range: SelectionRange, from: number, win: Window) {
+		const el = view.scrollDOM;
+		const startedAt = performance.now();
+		const duration = Math.min(600, 250 + Math.abs(this.estimateOf(view, range) - from) / 6);
+		const anim: Anim = { raf: 0 };
+		this.anims.set(view, anim);
+		let written = from;
+		// Difference between the exact and the estimated target, folded in gradually so nothing steps
+		let bias = 0;
+		let settleFrames = 0;
 
 		const tick = () => {
-			const anim = st.anim;
-			if (!anim) return;
-
-			const actual = el.scrollTop;
-			const drift = actual - st.written;
-			if (Math.abs(drift) >= 1) {
-				if (this.userIsScrolling()) {
-					this.cancel(st);
-					st.last = actual;
-					return;
-				}
-				const recentClick = performance.now() - this.lastClick < CLICK_MS;
-				if (Math.abs(drift) < REANCHOR_MAX && !recentClick) {
-					// CodeMirror re-anchored after measuring new lines: shift our frame, keep gliding
-					anim.from += drift;
-					anim.to += drift;
-					st.written = actual;
-				} else {
-					// New destination: glide on from where we are
-					const here = st.written;
-					anim.from = here;
-					anim.to = actual;
-					anim.start = performance.now();
-					anim.duration = Math.min(600, 250 + Math.abs(actual - here) / 6);
-					this.write(el, st, here);
-					anim.raf = this.win.requestAnimationFrame(tick);
-					return;
-				}
-			}
-
-			const t = Math.min(1, (performance.now() - anim.start) / anim.duration);
-			const pos = anim.from + (anim.to - anim.from) * easeOutCubic(t);
-			this.write(el, st, pos);
-			if (t >= 1) {
-				st.anim = null;
-				st.last = el.scrollTop;
+			if (this.anims.get(view) !== anim) return;
+			if (Math.abs(el.scrollTop - written) > TAKEOVER_PX || performance.now() - this.lastWheel < USER_INPUT_MS) {
+				this.anims.delete(view);
 				return;
 			}
-			anim.raf = this.win.requestAnimationFrame(tick);
-		};
-		st.anim.raf = this.win.requestAnimationFrame(tick);
-	}
 
-	private cancel(st: ScrollerState) {
-		if (st.anim) this.win.cancelAnimationFrame(st.anim.raf);
-		st.anim = null;
+			const t = Math.min(1, (performance.now() - startedAt) / duration);
+			// Aim at the current estimate every frame: it improves as CodeMirror measures lines on the way
+			const estimate = this.estimateOf(view, range);
+			const exact = this.exactOf(view, range);
+			if (exact !== null) bias += (exact - estimate - bias) * 0.3;
+			const target = this.clamp(el, estimate + bias);
+			el.scrollTop = from + (target - from) * easeOutCubic(t);
+			written = el.scrollTop;
+
+			// Keep going briefly after the glide so the bias can finish converging
+			const converged = exact !== null && Math.abs(exact - estimate - bias) < 1;
+			if (t < 1 || (!converged && ++settleFrames < SETTLE_FRAMES)) {
+				anim.raf = win.requestAnimationFrame(tick);
+				return;
+			}
+			this.anims.delete(view);
+			// The last step: let CodeMirror place it exactly (now a no-op or a pixel or two)
+			this.pass.add(view);
+			win.setTimeout(() => this.pass.delete(view), 500);
+			view.dispatch({ effects: EditorView.scrollIntoView(range, { y: "center" }) });
+		};
+		anim.raf = win.requestAnimationFrame(tick);
 	}
 }
