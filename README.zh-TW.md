@@ -4,6 +4,8 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
+![大綱平滑跳轉](media/outline-jump.gif)
+
 Obsidian 的打字機捲動 plugin：讓目前編輯的那一行固定在編輯區的某個高度，像打字機一樣。用一個滑桿就能設定這一行離頂端多遠。
 
 Fork 自 [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriterLine)（MIT）。

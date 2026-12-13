@@ -4,6 +4,8 @@
 
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
 
+![Smooth outline jump](media/outline-jump.gif)
+
 An Obsidian plugin that keeps your active line at a fixed height in the editor, like a typewriter. You choose how far from the top the line sits with one slider.
 
 Forked from [dmo-code/MyTypewriterLine](https://github.com/dmo-code/MyTypewriterLine) (MIT).
