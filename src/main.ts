@@ -1,5 +1,6 @@
 import { App, Plugin, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import { SmoothJump } from "./smooth-jump";
+import { ReadingJump } from "./reading-jump";
 import { LANGUAGE_DESC, LANGUAGE_NAME, LanguageSetting, strings } from "./i18n";
 
 const REPO_URL = "https://github.com/chichichi959595/typewriter-scroll-fix";
@@ -149,13 +150,16 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 	private windows = new Set<Window>();
 	/** Ignore scroll jumps until this time (ms), for example right after a note is opened. */
 	private suppressJumpsUntil = 0;
-	private jump = new SmoothJump({
+	private jumpHost = {
 		isEnabled: () => this.settings.smoothJump,
-		isBusy: (doc) =>
+		isBusy: (doc: Document) =>
 			Date.now() < this.suppressJumpsUntil ||
 			doc.body.classList.contains("mtl-typing") ||
 			doc.body.classList.contains("mtl-pointer-down"),
-	});
+	};
+	private jump = new SmoothJump(this.jumpHost);
+	/** Same idea for Reading view, which has no CodeMirror, see reading-jump.ts */
+	private reading = new ReadingJump(this.jumpHost);
 
 	async onload() {
 		await this.loadSettings();
@@ -195,8 +199,23 @@ export default class TypewriterScrollFixPlugin extends Plugin {
 		this.registerDomEvent(doc, "pointercancel", up, true);
 		this.registerDomEvent(win, "blur", up);
 
-		this.registerDomEvent(doc, "wheel", () => this.jump.noteUserScroll(), { capture: true, passive: true });
-		this.registerDomEvent(doc, "touchmove", () => this.jump.noteUserScroll(), { capture: true, passive: true });
+		const noteUser = () => {
+			this.jump.noteUserScroll();
+			this.reading.noteUserScroll();
+		};
+		this.registerDomEvent(doc, "wheel", noteUser, { capture: true, passive: true });
+		this.registerDomEvent(doc, "touchmove", noteUser, { capture: true, passive: true });
+		// Keyboard scrolling in Reading view (PageDown, Space, arrows) is not a jump either
+		this.registerDomEvent(
+			doc,
+			"keydown",
+			(e) => {
+				if (["PageUp", "PageDown", "Home", "End", " ", "ArrowUp", "ArrowDown"].includes(e.key)) noteUser();
+			},
+			true,
+		);
+		// Reading view: the outline sets scrollTop directly, so animate it from the scroll event
+		this.registerDomEvent(doc, "scroll", (e) => this.reading.handleScroll(e), { capture: true, passive: true });
 
 		// Smooth scrolling while typing is done by CSS, and only then. Programmatic jumps (outline, links, search)
 		// must stay instant: CodeMirror corrects its scroll target after measuring, and a running

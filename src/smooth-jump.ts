@@ -12,9 +12,9 @@ import type { SelectionRange } from "@codemirror/state";
  */
 
 /** Smallest jump worth animating, in px. */
-const MIN_JUMP = 120;
+export const MIN_JUMP = 120;
 /** Input this recent means the user is scrolling by hand, so leave it alone. */
-const USER_INPUT_MS = 150;
+export const USER_INPUT_MS = 150;
 /** If the scroller is this far from where we put it, something else took over: stop. */
 const TAKEOVER_PX = 60;
 /** Extra frames allowed after the glide for the estimate to converge on the exact target. */
@@ -30,7 +30,7 @@ interface Anim {
 	raf: number;
 }
 
-const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
+export const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 export class SmoothJump {
 	private anims = new WeakMap<EditorView, Anim>();
